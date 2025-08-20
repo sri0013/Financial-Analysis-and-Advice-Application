@@ -1,0 +1,9 @@
+{
+  "incomeBaseline": 10000,
+  "allocations": {
+    "essentialsPct": 50,
+    "nonEssentialsPct": 30,
+    "investmentsPct": 20
+  },
+  "lastUpdated": "2025-08-20T13:47:49.702Z"
+}

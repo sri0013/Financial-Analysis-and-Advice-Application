@@ -1,0 +1,8 @@
+{
+  "goal": 100000,
+  "budgetLimits": {
+    "essentialsLimit": 50000,
+    "nonEssentialsLimit": 30000,
+    "investmentsLimit": 20000
+  }
+}

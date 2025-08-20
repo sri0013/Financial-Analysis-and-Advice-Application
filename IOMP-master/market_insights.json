@@ -1,0 +1,233 @@
+[
+  {
+    "timestamp": "2025-08-20T13:37:16.223Z",
+    "symbol": "IBM",
+    "currentPrice": 241.28,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 241.84832155483633
+      },
+      {
+        "time": "2025-08-21",
+        "value": 241.42611434963203
+      },
+      {
+        "time": "2025-08-22",
+        "value": 241.63025812002945
+      },
+      {
+        "time": "2025-08-23",
+        "value": 241.5164166222494
+      },
+      {
+        "time": "2025-08-24",
+        "value": 241.71552146553023
+      }
+    ],
+    "overallSlope": 0.0000016352594270514006,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  },
+  {
+    "timestamp": "2025-08-20T13:37:16.223Z",
+    "symbol": "MSFT",
+    "currentPrice": 509.77,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 508.9726399824433
+      },
+      {
+        "time": "2025-08-21",
+        "value": 508.4388340505128
+      },
+      {
+        "time": "2025-08-22",
+        "value": 509.7631737358792
+      },
+      {
+        "time": "2025-08-23",
+        "value": 509.77078935982814
+      },
+      {
+        "time": "2025-08-24",
+        "value": 509.57763862861054
+      }
+    ],
+    "overallSlope": 0.000012951277500099202,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  },
+  {
+    "timestamp": "2025-08-20T13:37:16.223Z",
+    "symbol": "GOOGL",
+    "currentPrice": 201.57,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 201.43135832626544
+      },
+      {
+        "time": "2025-08-21",
+        "value": 201.18466544043167
+      },
+      {
+        "time": "2025-08-22",
+        "value": 201.5228916587104
+      },
+      {
+        "time": "2025-08-23",
+        "value": 201.8001858879335
+      },
+      {
+        "time": "2025-08-24",
+        "value": 202.0001320936667
+      }
+    ],
+    "overallSlope": 0.0000041033682505923515,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  },
+  {
+    "timestamp": "2025-08-20T13:37:16.223Z",
+    "symbol": "SPY",
+    "currentPrice": 639.81,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 640.6063842377948
+      },
+      {
+        "time": "2025-08-21",
+        "value": 640.279328982692
+      },
+      {
+        "time": "2025-08-22",
+        "value": 641.127257632962
+      },
+      {
+        "time": "2025-08-23",
+        "value": 641.1949682895422
+      },
+      {
+        "time": "2025-08-24",
+        "value": 641.1655974915501
+      }
+    ],
+    "overallSlope": 0.000009377955227319675,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  },
+  {
+    "timestamp": "2025-08-20T13:38:16.251Z",
+    "symbol": "IBM",
+    "currentPrice": 241.28,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 241.84832155483633
+      },
+      {
+        "time": "2025-08-21",
+        "value": 241.42611434963203
+      },
+      {
+        "time": "2025-08-22",
+        "value": 241.63025812002945
+      },
+      {
+        "time": "2025-08-23",
+        "value": 241.5164166222494
+      },
+      {
+        "time": "2025-08-24",
+        "value": 241.71552146553023
+      }
+    ],
+    "overallSlope": 0.0000016352594270514006,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  },
+  {
+    "timestamp": "2025-08-20T13:38:16.251Z",
+    "symbol": "MSFT",
+    "currentPrice": 509.77,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 508.9726399824433
+      },
+      {
+        "time": "2025-08-21",
+        "value": 508.4388340505128
+      },
+      {
+        "time": "2025-08-22",
+        "value": 509.7631737358792
+      },
+      {
+        "time": "2025-08-23",
+        "value": 509.77078935982814
+      },
+      {
+        "time": "2025-08-24",
+        "value": 509.57763862861054
+      }
+    ],
+    "overallSlope": 0.000012951277500099202,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  },
+  {
+    "timestamp": "2025-08-20T13:38:16.251Z",
+    "symbol": "GOOGL",
+    "currentPrice": 201.57,
+    "arimaForecast": [
+      {
+        "time": "2025-08-20",
+        "value": 201.43135832626544
+      },
+      {
+        "time": "2025-08-21",
+        "value": 201.18466544043167
+      },
+      {
+        "time": "2025-08-22",
+        "value": 201.5228916587104
+      },
+      {
+        "time": "2025-08-23",
+        "value": 201.8001858879335
+      },
+      {
+        "time": "2025-08-24",
+        "value": 202.0001320936667
+      }
+    ],
+    "overallSlope": 0.0000041033682505923515,
+    "alert": "Stable",
+    "suggestions": [
+      "Market is relatively stable. Continue monitoring."
+    ],
+    "riskLabel": "Moderate"
+  }
+]
