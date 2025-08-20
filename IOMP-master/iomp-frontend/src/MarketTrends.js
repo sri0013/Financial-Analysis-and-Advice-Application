@@ -36,6 +36,11 @@ const MarketTrends = () => {
   const [loading, setLoading] = useState(true);
   const [symbol, setSymbol] = useState('^GSPC');
   const [error, setError] = useState(null);
+<<<<<<< HEAD
+=======
+  const [insights, setInsights] = useState([]);
+  const [suggestions, setSuggestions] = useState([]);
+>>>>>>> 490fc0c (update of ARIMA model)
 
   const fetchMarketData = async () => {
     try {
@@ -69,6 +74,51 @@ const MarketTrends = () => {
     fetchMarketData();
   }, [symbol]);
 
+<<<<<<< HEAD
+=======
+  // Start market insights on mount and poll every 15 seconds
+  useEffect(() => {
+    let cancel = false;
+    const startAndPoll = async () => {
+      try {
+        await axios.post('http://localhost:5000/api/start-market-insights');
+      } catch (_) {
+        // ignore if already running
+      }
+      const poll = async () => {
+        if (cancel) return;
+        try {
+          const { data } = await axios.get('http://localhost:5000/api/get-market-insights');
+          const list = data?.insights || [];
+          setInsights(list.slice(-20));
+          // Build latest suggestions per symbol
+          const latestBySymbol = {};
+          for (let i = list.length - 1; i >= 0; i -= 1) {
+            const it = list[i];
+            if (!latestBySymbol[it.symbol]) {
+              latestBySymbol[it.symbol] = it;
+            }
+          }
+          const sug = Object.values(latestBySymbol)
+            .sort((a, b) => a.symbol.localeCompare(b.symbol))
+            .flatMap(it => (it.suggestions || []).map(s => `${it.symbol}: ${s}`));
+          setSuggestions(sug);
+        } catch (e) {
+          // swallow
+        }
+      };
+      await poll();
+      const id = setInterval(poll, 15000);
+      return () => clearInterval(id);
+    };
+    const cleanupPromise = startAndPoll();
+    return () => {
+      cancel = true;
+      if (typeof cleanupPromise === 'function') cleanupPromise();
+    };
+  }, []);
+
+>>>>>>> 490fc0c (update of ARIMA model)
   const chartData = {
     labels: trends?.data?.map(item => item.time) || [],
     datasets: [{
@@ -138,6 +188,19 @@ const MarketTrends = () => {
                   ${Math.max(...trends.data.map(d => d.value))?.toFixed(2)}
                 </p>
               </div>
+<<<<<<< HEAD
+=======
+              {suggestions.length > 0 && (
+                <div className="suggestions">
+                  <h4>Live Market Suggestions (every 15s)</h4>
+                  <ul>
+                    {suggestions.map((s, idx) => (
+                      <li key={idx}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+>>>>>>> 490fc0c (update of ARIMA model)
             </div>
           )}
         </div>

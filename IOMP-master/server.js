@@ -6,18 +6,33 @@ const fs         = require('fs');
 const path       = require('path');
 const { PythonShell } = require('python-shell');
 const nodemailer = require('nodemailer');
+<<<<<<< HEAD
 const app  = express();
 const port = 5000
 const ALPHA_VANTAGE_KEY = 'ZOWEIXKNV38XSERH';
 const { exec } = require('child_process');
+=======
+const axios      = require('axios'); // Added axios for Alpha Vantage calls
+const app  = express();
+const port = 5000
+const ALPHA_VANTAGE_KEY = process.env.ALPHA_VANTAGE_KEY || 'ZOWEIXKNV38XSERH';
+// Removed child_process exec usage in favor of PythonShell for Windows compatibility
+>>>>>>> 490fc0c (update of ARIMA model)
 
 app.use(cors());
 app.use(bodyParser.json());
 
 const DATA_DIR     = __dirname;
 const GOAL_FILE    = path.join(DATA_DIR, 'goal.json');
+<<<<<<< HEAD
 const TX_FILE      = path.join(DATA_DIR, 'transactions.json');
 const BALANCE_FILE = path.join(DATA_DIR, 'balance.json');
+=======
+const BUDGET_FILE  = path.join(DATA_DIR, 'budget.json');
+const TX_FILE      = path.join(DATA_DIR, 'transactions.json');
+const BALANCE_FILE = path.join(DATA_DIR, 'balance.json');
+const MARKET_INSIGHTS_FILE = path.join(DATA_DIR, 'market_insights.json'); // New file for market insights
+>>>>>>> 490fc0c (update of ARIMA model)
 
 // ────────────────────────────────
 // In‑memory state
@@ -27,6 +42,18 @@ let transactions = [];
 let balance      = 0;
 let income       = 0;
 
+<<<<<<< HEAD
+=======
+// New global variables for market insights
+let marketInsightsInterval = null;
+let currentRiskLabel = 'Moderate'; // Default risk label, will be updated by user's survey
+let currentSymbolIndex = 0; // Rotate symbols for 15s cadence
+
+// Constants for market insights
+const POLLING_INTERVAL = 15000; // 15 seconds
+const TARGET_SYMBOLS = ['IBM', 'MSFT', 'GOOGL', 'SPY', 'BTC-USD']; // Added BTC for crypto insights
+
+>>>>>>> 490fc0c (update of ARIMA model)
 // Your categories
 const EXPENSE_CATEGORIES = {
   Essentials:     ['Rent', 'Needy Shopping', 'Food'],
@@ -72,6 +99,7 @@ function init() {
     investmentsLimit: income * 0.2
   };
 
+<<<<<<< HEAD
   const savedData = loadData(GOAL_FILE, { 
     goal: 0,
     budgetLimits: defaultBudgetLimits 
@@ -81,10 +109,30 @@ function init() {
   transactions = loadData(TX_FILE, []);
   balance = loadData(BALANCE_FILE, { balance: 0 }).balance;
   recalcIncome();
+=======
+  const savedData = loadData(GOAL_FILE, { goal: 0 });
+  goal = savedData.goal || 0;
+  transactions = loadData(TX_FILE, []);
+  balance = loadData(BALANCE_FILE, { balance: 0 }).balance;
+  recalcIncome();
+  loadData(MARKET_INSIGHTS_FILE, []); // Initialize market insights file
+
+  // Initialize budget config if missing
+  const existingBudget = loadData(BUDGET_FILE, null);
+  if (!existingBudget) {
+    const defaultBudget = {
+      incomeBaseline: income || 0,
+      allocations: { essentialsPct: 50, nonEssentialsPct: 30, investmentsPct: 20 },
+      lastUpdated: new Date().toISOString()
+    };
+    saveData(BUDGET_FILE, defaultBudget);
+  }
+>>>>>>> 490fc0c (update of ARIMA model)
 }
 init();
 
 // 50/30/20 breakdown
+<<<<<<< HEAD
 function calculateBudgetBreakdown() {
   // Load saved budget limits
   const savedData = loadData(GOAL_FILE, {
@@ -110,6 +158,77 @@ function calculateBudgetBreakdown() {
   }
 
   return {
+=======
+function startOfMonth(date = new Date()) {
+  const d = new Date(date);
+  d.setUTCDate(1);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
+
+function computeIncomeBaseline() {
+  // Use last 3 full months of income if available; fallback to rolling 90 days; else use current income
+  const now = new Date();
+  const txIncome = transactions.filter(tx => tx.type === 'income' && tx.subcategory === 'Salary');
+  if (txIncome.length === 0) return income || 0;
+
+  // Group incomes by YYYY-MM
+  const byMonth = txIncome.reduce((acc, tx) => {
+    const d = new Date(tx.date);
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;
+    acc[key] = (acc[key] || 0) + tx.amount;
+    return acc;
+  }, {});
+  const months = Object.keys(byMonth).sort();
+  const last3 = months.slice(-3).map(m => byMonth[m]).filter(v => typeof v === 'number');
+  if (last3.length > 0) {
+    const sorted = [...last3].sort((a,b)=>a-b);
+    const median = sorted[Math.floor(sorted.length/2)];
+    return median;
+  }
+  // Rolling 90-day average projected to 30 days
+  const ninetyDaysAgo = new Date(now.getTime() - 90*86400000);
+  const recent = txIncome.filter(tx => new Date(tx.date) >= ninetyDaysAgo);
+  if (recent.length > 0) {
+    const sum = recent.reduce((s,tx)=>s+tx.amount,0);
+    const avgDaily = sum / 90;
+    return avgDaily * 30;
+  }
+  return income || 0;
+}
+
+function getBudgetConfig() {
+  const cfg = loadData(BUDGET_FILE, null) || {};
+  const baseline = typeof cfg.incomeBaseline === 'number' && cfg.incomeBaseline > 0
+    ? cfg.incomeBaseline
+    : computeIncomeBaseline();
+  const allocations = cfg.allocations || { essentialsPct: 50, nonEssentialsPct: 30, investmentsPct: 20 };
+  const totalPct = (allocations.essentialsPct || 0) + (allocations.nonEssentialsPct || 0) + (allocations.investmentsPct || 0);
+  const normalized = totalPct > 0 ? allocations : { essentialsPct: 50, nonEssentialsPct: 30, investmentsPct: 20 };
+  return { baseline, allocations: normalized };
+}
+
+function calculateBudgetBreakdown() {
+  const { baseline, allocations } = getBudgetConfig();
+  const essentialsLimit = baseline * (allocations.essentialsPct/100);
+  const nonEssentialsLimit = baseline * (allocations.nonEssentialsPct/100);
+  const investmentsLimit = baseline * (allocations.investmentsPct/100);
+
+  // Month-to-date spending only
+  const monthStart = startOfMonth();
+  const mtd = transactions.filter(tx => new Date(tx.date) >= monthStart);
+
+  const spending = { essentials: 0, nonEssentials: 0, investments: 0 };
+  for (const tx of mtd) {
+    if (tx.category === 'Essentials' && tx.type === 'expense') spending.essentials += tx.amount;
+    else if (tx.category === 'NonEssentials' && tx.type === 'expense') spending.nonEssentials += tx.amount;
+    else if (tx.category === 'Investments' && tx.type === 'expense') spending.investments += tx.amount;
+  }
+
+  return {
+    incomeBaseline: baseline,
+    allocations,
+>>>>>>> 490fc0c (update of ARIMA model)
     essentialsLimit,
     nonEssentialsLimit,
     investmentsLimit,
@@ -117,8 +236,14 @@ function calculateBudgetBreakdown() {
     budgetStatus: {
       essentialsStatus: spending.essentials <= essentialsLimit,
       nonEssentialsStatus: spending.nonEssentials <= nonEssentialsLimit,
+<<<<<<< HEAD
       investmentsStatus: spending.investments <= investmentsLimit
     }
+=======
+      investmentsStatus: spending.investments >= investmentsLimit // invest more is good
+    },
+    period: { start: monthStart.toISOString(), end: new Date().toISOString() }
+>>>>>>> 490fc0c (update of ARIMA model)
   };
 }
 
@@ -174,12 +299,150 @@ function generateMockAssetData(ticker) {
   return { labels, values };
 }
 
+<<<<<<< HEAD
+=======
+// Helper to get current risk label (can be improved to fetch from actual survey)
+async function getRiskLabel() {
+    // In a real application, you would fetch this from a user's profile or a completed survey.
+    // For this implementation, we'll use the global currentRiskLabel which can be set
+    // by a previous call to /api/assess-risk or default.
+    return currentRiskLabel;
+}
+
+// Helper to generate market suggestions based on ARIMA slope and risk profile
+function generateMarketSuggestion(slope, riskLabel, symbol) {
+    let suggestions = [];
+    const threshold = 0.01; // Define a threshold for significant change
+
+    if (slope > threshold) {
+        // Positive change
+        switch (riskLabel) {
+            case 'Conservative':
+                suggestions.push(`${symbol}: Trending up. Prefer holding; rebalance to stay within conservative allocation.`);
+                break;
+            case 'Moderate':
+                suggestions.push(`${symbol}: Trending up. Consider a small add within plan; avoid chasing.`);
+                break;
+            case 'Growth':
+            case 'Aggressive':
+                suggestions.push(`${symbol}: Strong uptrend. Consider adding on pullbacks; ensure risk limits.`);
+                break;
+            default:
+                suggestions.push(`${symbol}: Uptrend. Consider holding or modest adds.`);
+        }
+    } else if (slope < -threshold) {
+        // Negative change
+        switch (riskLabel) {
+            case 'Conservative':
+                suggestions.push(`${symbol}: Trending down. Do not buy now; consider trimming or shifting to safer assets.`);
+                break;
+            case 'Moderate':
+                suggestions.push(`${symbol}: Downtrend. Avoid new buys; consider small reduction or hedge.`);
+                break;
+            case 'Growth':
+            case 'Aggressive':
+                suggestions.push(`${symbol}: Sharp decline. Don't buy now; consider risk control or hedging.`);
+                break;
+            default:
+                suggestions.push(`${symbol}: Downtrend. Avoid entries; manage risk.`);
+        }
+    } else {
+        suggestions.push(`${symbol}: Stable trend. Hold and monitor.`);
+    }
+    return suggestions;
+}
+
+// Core function to fetch, analyze, and store market data
+async function fetchAndAnalyzeMarketData() {
+    console.log('Fetching and analyzing market data...');
+    const insights = loadData(MARKET_INSIGHTS_FILE, []);
+    const timestamp = new Date().toISOString();
+    const riskLabel = await getRiskLabel(); // Get the current risk label
+
+    // Process exactly one symbol per tick to respect API limits and provide 15s updates
+    const symbol = TARGET_SYMBOLS[currentSymbolIndex];
+    currentSymbolIndex = (currentSymbolIndex + 1) % TARGET_SYMBOLS.length;
+
+    try {
+            // Fetch daily time series data from Alpha Vantage
+            let response;
+            let dataPoints;
+            const isCrypto = symbol.includes('-');
+            if (isCrypto) {
+                const [crypto, fiat] = symbol.split('-');
+                response = await axios.get(
+                    `https://www.alphavantage.co/query?function=DIGITAL_CURRENCY_DAILY&symbol=${crypto}&market=${fiat}&apikey=${ALPHA_VANTAGE_KEY}`
+                );
+                const timeSeries = response.data['Time Series (Digital Currency Daily)'];
+                if (!timeSeries || Object.keys(timeSeries).length === 0) {
+                    console.warn(`No digital currency daily data for ${symbol}. Skipping ARIMA analysis.`);
+                    return;
+                }
+                dataPoints = Object.entries(timeSeries).map(([date, values]) => ({
+                    time: date,
+                    value: parseFloat(values['4a. close (USD)'])
+                })).slice(0, 100).reverse();
+            } else {
+                response = await axios.get(
+                    `https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${symbol}&apikey=${ALPHA_VANTAGE_KEY}`
+                );
+                const timeSeries = response.data['Time Series (Daily)'];
+                if (!timeSeries || Object.keys(timeSeries).length === 0) {
+                    console.warn(`No time series daily data for ${symbol}. Skipping ARIMA analysis.`);
+                    return;
+                }
+                dataPoints = Object.entries(timeSeries).map(([date, values]) => ({
+                    time: date,
+                    value: parseFloat(values['4. close'])
+                })).slice(0, 100).reverse();
+            }
+
+            // Run ARIMA model via PythonShell
+            const pythonScriptPath = path.join(__dirname, 'model', 'arima_model.py');
+            const options = {
+                mode: 'json',
+                scriptPath: path.dirname(pythonScriptPath),
+                args: [JSON.stringify(dataPoints)]
+            };
+
+            const results = await PythonShell.run(path.basename(pythonScriptPath), options);
+            const arimaResult = results[0];
+
+            if (arimaResult.status === 'success') {
+                const { forecast, overall_slope } = arimaResult;
+                const alertType = overall_slope > 0.01 ? 'Positive Change' : (overall_slope < -0.01 ? 'Negative Change' : 'Stable');
+                const suggestions = generateMarketSuggestion(overall_slope, riskLabel, symbol);
+
+                insights.push({
+                    timestamp,
+                    symbol,
+                    currentPrice: dataPoints[dataPoints.length - 1].value,
+                    arimaForecast: forecast,
+                    overallSlope: overall_slope,
+                    alert: alertType,
+                    suggestions,
+                    riskLabel // Include the risk label used for this insight
+                });
+                console.log(`Market insight for ${symbol}: Alert - ${alertType}, Slope - ${overall_slope.toFixed(4)}`);
+            } else {
+                console.error(`ARIMA analysis failed for ${symbol}: ${arimaResult.message}`);
+            }
+
+    } catch (error) {
+        console.error(`Error fetching or analyzing data for ${symbol}:`, error.message);
+    }
+    saveData(MARKET_INSIGHTS_FILE, insights);
+    console.log('Market data analysis complete.');
+}
+
+>>>>>>> 490fc0c (update of ARIMA model)
 // ────────────────────────────────
 // 1) Goals
 // ────────────────────────────────
 
 app.post('/api/update-goal', (req, res) => {
   const { newGoal } = req.body;
+<<<<<<< HEAD
   
   if (typeof newGoal !== 'number' || newGoal <= 0) {
     return res.status(400).json({ message: 'Invalid goal value' });
@@ -207,6 +470,16 @@ app.post('/api/update-goal', (req, res) => {
     goal: newGoal,
     budgetLimits: updatedBudgetLimits
   });
+=======
+  if (typeof newGoal !== 'number' || newGoal <= 0) {
+    return res.status(400).json({ message: 'Invalid goal value' });
+  }
+  goal = newGoal;
+  saveData(GOAL_FILE, { goal });
+  // Budgets are no longer derived from goal
+  const breakdown = calculateBudgetBreakdown();
+  res.json({ message: 'Savings goal updated', goal, budget: breakdown });
+>>>>>>> 490fc0c (update of ARIMA model)
 });
 
 app.get('/api/get-goal',   (req,res) => res.json({ goal }));
@@ -235,6 +508,7 @@ app.post('/api/add-transaction', (req,res) => {
   if (type==='income') {
     income  += amount;
     balance += amount;
+<<<<<<< HEAD
     goal    += amount;
     
     // Recalculate the budget limits based on the updated income
@@ -246,6 +520,15 @@ app.post('/api/add-transaction', (req,res) => {
 
     // Save the updated goal and budget limits
     saveData(GOAL_FILE, { goal, budgetLimits: updatedBudgetLimits });
+=======
+    // Do not tie budgets to goal anymore; optionally update baseline if not set
+    const cfg = loadData(BUDGET_FILE, null) || {};
+    if (!cfg.incomeBaseline || cfg.incomeBaseline <= 0) {
+      cfg.incomeBaseline = computeIncomeBaseline();
+      cfg.lastUpdated = new Date().toISOString();
+      saveData(BUDGET_FILE, cfg);
+    }
+>>>>>>> 490fc0c (update of ARIMA model)
   } else {
     balance -= amount;
   }
@@ -271,6 +554,7 @@ app.get("/api/check-budget-risk", (req, res) => {
 
 async function checkBudgetRisk(req, res) {
   try {
+<<<<<<< HEAD
       // Load and validate data
       const transactions = loadData(TX_FILE, []);
       const { budgetLimits } = loadData(GOAL_FILE, {
@@ -308,6 +592,34 @@ async function checkBudgetRisk(req, res) {
       const result = JSON.parse(stdout);
       if (result.status !== 'success') {
           throw new Error(result.message);
+=======
+      // Use monthly budget config and month-to-date spending
+      const breakdown = calculateBudgetBreakdown();
+      const budgetLimits = {
+          essentialsLimit: breakdown.essentialsLimit || 1,
+          nonEssentialsLimit: breakdown.nonEssentialsLimit || 1,
+          investmentsLimit: breakdown.investmentsLimit || 1
+      };
+
+      // Usage percentages from MTD spending
+      const usage = {
+          essentials: (breakdown.spending.essentials / budgetLimits.essentialsLimit) * 100,
+          nonEssentials: (breakdown.spending.nonEssentials / budgetLimits.nonEssentialsLimit) * 100,
+          investments: (breakdown.spending.investments / budgetLimits.investmentsLimit) * 100
+      };
+
+      // Execute Python script via PythonShell (robust on Windows)
+      const pythonScriptPath = path.join(__dirname, 'risk_cluster.py');
+      const results = await PythonShell.run(path.basename(pythonScriptPath), {
+          mode: 'json',
+          scriptPath: path.dirname(pythonScriptPath),
+          args: [JSON.stringify(usage)]
+      });
+
+      const result = results[0];
+      if (!result || result.status !== 'success') {
+          throw new Error(result?.message || 'Risk script failed');
+>>>>>>> 490fc0c (update of ARIMA model)
       }
 
       // Generate recommendations
@@ -332,17 +644,29 @@ async function checkBudgetRisk(req, res) {
           riskLevels: risk_levels,
           spending: {
               essentials: {
+<<<<<<< HEAD
                   spent: spending.Essentials,
+=======
+                  spent: breakdown.spending.essentials,
+>>>>>>> 490fc0c (update of ARIMA model)
                   limit: budgetLimits.essentialsLimit,
                   percentage: usage.essentials
               },
               nonEssentials: {
+<<<<<<< HEAD
                   spent: spending.NonEssentials,
+=======
+                  spent: breakdown.spending.nonEssentials,
+>>>>>>> 490fc0c (update of ARIMA model)
                   limit: budgetLimits.nonEssentialsLimit,
                   percentage: usage.nonEssentials
               },
               investments: {
+<<<<<<< HEAD
                   spent: spending.Investments,
+=======
+                  spent: breakdown.spending.investments,
+>>>>>>> 490fc0c (update of ARIMA model)
                   limit: budgetLimits.investmentsLimit,
                   percentage: usage.investments
               }
@@ -361,12 +685,15 @@ async function checkBudgetRisk(req, res) {
   }
 }
 
+<<<<<<< HEAD
 // Helper to promisify exec
 const promisify = require('util').promisify;
 
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });
+=======
+>>>>>>> 490fc0c (update of ARIMA model)
 // ────────────────────────────────
 // 3) Summaries & breakdowns
 // ────────────────────────────────
@@ -391,6 +718,7 @@ app.get('/api/budget-breakdown', (req,res) => {
   res.json(calculateBudgetBreakdown());
 });
 
+<<<<<<< HEAD
 app.post('/api/budget-breakdown', (req, res) => {
   const { newLimit } = req.body;
   
@@ -419,6 +747,32 @@ app.post('/api/budget-breakdown', (req, res) => {
   breakdown.investmentsLimit = investmentsLimit; // Ensure immediate update
   
   res.json(breakdown);
+=======
+// New: configurable budget settings
+app.get('/api/budget/config', (req, res) => {
+  const { baseline, allocations } = getBudgetConfig();
+  res.json({ incomeBaseline: baseline, allocations });
+});
+
+app.post('/api/budget/config', (req, res) => {
+  const { incomeBaseline, allocations } = req.body || {};
+  let baseline = Number(incomeBaseline);
+  if (!Number.isFinite(baseline) || baseline < 0) {
+    baseline = computeIncomeBaseline();
+  }
+  const safeAlloc = allocations || {};
+  const e = Number(safeAlloc.essentialsPct);
+  const n = Number(safeAlloc.nonEssentialsPct);
+  const i = Number(safeAlloc.investmentsPct);
+  const valid = [e,n,i].every(v => Number.isFinite(v) && v >= 0);
+  const sum = (e||0)+(n||0)+(i||0);
+  if (!valid || Math.abs(sum - 100) > 0.001) {
+    return res.status(400).json({ error: 'Allocations must be non-negative and sum to 100' });
+  }
+  const cfg = { incomeBaseline: baseline, allocations: { essentialsPct: e, nonEssentialsPct: n, investmentsPct: i }, lastUpdated: new Date().toISOString() };
+  saveData(BUDGET_FILE, cfg);
+  return res.json({ message: 'Budget configuration saved', config: cfg, breakdown: calculateBudgetBreakdown() });
+>>>>>>> 490fc0c (update of ARIMA model)
 });
 
 // ────────────────────────────────
@@ -447,6 +801,10 @@ app.post('/api/assess-risk', (req, res) => {
       }
       
       const risk_label = output[0].trim();
+<<<<<<< HEAD
+=======
+      currentRiskLabel = risk_label; // Update global risk label
+>>>>>>> 490fc0c (update of ARIMA model)
       const risk_score = Object.values(responses).reduce((a, b) => a + b, 0);
       
       res.json({ 
@@ -492,6 +850,7 @@ app.get('/api/live-market', (req,res) => {
 
 app.get('/api/alpha-vantage', async (req, res) => {
   const { symbol, function: func } = req.query;
+<<<<<<< HEAD
   
   try {
     const response = await axios.get(
@@ -522,9 +881,84 @@ app.get('/api/alpha-vantage', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch market data' });
   }
 });
+=======
+  try {
+    const isCrypto = symbol && symbol.includes('-');
+    let dataPoints = [];
+    if (isCrypto) {
+      const [crypto, fiat] = symbol.split('-');
+      const response = await axios.get(
+        `https://www.alphavantage.co/query?function=DIGITAL_CURRENCY_DAILY&symbol=${crypto}&market=${fiat}&apikey=${ALPHA_VANTAGE_KEY}`
+      );
+      const series = response.data['Time Series (Digital Currency Daily)'] || {};
+      dataPoints = Object.entries(series).map(([date, values]) => ({
+        time: date,
+        value: parseFloat(values['4a. close (USD)'])
+      })).slice(0, 30).reverse();
+    } else {
+      const response = await axios.get(
+        `https://www.alphavantage.co/query?function=${func || 'TIME_SERIES_DAILY'}&symbol=${symbol}&apikey=${ALPHA_VANTAGE_KEY}`
+      );
+      const series = response.data['Time Series (Daily)'] || {};
+      dataPoints = Object.entries(series).map(([date, values]) => ({
+        time: date,
+        value: parseFloat(values['4. close'])
+      })).slice(0, 30).reverse();
+    }
+
+    if (!dataPoints.length) {
+      return res.status(502).json({ error: 'No data returned from provider' });
+    }
+
+    return res.json({
+      symbol,
+      price: dataPoints[dataPoints.length - 1].value,
+      change: dataPoints[dataPoints.length - 1].value - dataPoints[0].value,
+      changePercent: ((dataPoints[dataPoints.length - 1].value - dataPoints[0].value) / dataPoints[0].value) * 100,
+      data: dataPoints
+    });
+  } catch (err) {
+    console.error('Alpha Vantage error:', err);
+    return res.status(500).json({ error: 'Failed to fetch market data' });
+  }
+});
+
+// ────────────────────────────────
+// New Market Insights Endpoints
+// ────────────────────────────────
+app.post('/api/start-market-insights', (req, res) => {
+    if (marketInsightsInterval) {
+        return res.status(400).json({ message: 'Market insights already running.' });
+    }
+    // Run immediately and then every POLLING_INTERVAL
+    fetchAndAnalyzeMarketData(); 
+    marketInsightsInterval = setInterval(fetchAndAnalyzeMarketData, POLLING_INTERVAL);
+    res.json({ message: 'Market insights started.' });
+});
+
+app.post('/api/stop-market-insights', (req, res) => {
+    if (marketInsightsInterval) {
+        clearInterval(marketInsightsInterval);
+        marketInsightsInterval = null;
+        res.json({ message: 'Market insights stopped.' });
+    } else {
+        res.status(400).json({ message: 'Market insights not running.' });
+    }
+});
+
+app.get('/api/get-market-insights', (req, res) => {
+    const insights = loadData(MARKET_INSIGHTS_FILE, []);
+    res.json({ insights });
+});
+
+>>>>>>> 490fc0c (update of ARIMA model)
 // ────────────────────────────────
 // Start
 // ────────────────────────────────
 app.listen(port, () => {
   console.log(`🚀 Server listening on http://localhost:${port}`);
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 490fc0c (update of ARIMA model)

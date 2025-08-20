@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "goal": 0,
   "budgetLimits": {
     "essentialsLimit": 0,
@@ -6,3 +7,12 @@
     "investmentsLimit": 0
   }
 }
+=======
+  "goal": 100000,
+  "budgetLimits": {
+    "essentialsLimit": 50000,
+    "nonEssentialsLimit": 30000,
+    "investmentsLimit": 20000
+  }
+}
+>>>>>>> 490fc0c (update of ARIMA model)

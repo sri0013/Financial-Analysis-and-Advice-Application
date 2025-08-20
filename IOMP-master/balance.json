@@ -1,3 +1,8 @@
 {
+<<<<<<< HEAD
   "balance": 0
 }
+=======
+  "balance": 3000
+}
+>>>>>>> 490fc0c (update of ARIMA model)

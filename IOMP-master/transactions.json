@@ -1,1 +1,27 @@
+<<<<<<< HEAD
 []
+=======
+[
+  {
+    "amount": 10000,
+    "subcategory": "Salary",
+    "category": "Income",
+    "type": "income",
+    "date": "2025-08-20T12:59:41.979Z"
+  },
+  {
+    "amount": 2000,
+    "subcategory": "Needy Shopping",
+    "category": "Essentials",
+    "type": "expense",
+    "date": "2025-08-20T13:28:51.310Z"
+  },
+  {
+    "amount": 5000,
+    "subcategory": "Entertainment",
+    "category": "NonEssentials",
+    "type": "expense",
+    "date": "2025-08-20T13:29:06.530Z"
+  }
+]
+>>>>>>> 490fc0c (update of ARIMA model)
